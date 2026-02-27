@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FahhAlert Audio</title>
+  </head>
+  <body>
+    <audio id="fahhSound" src="__SOUND_URI__"></audio>
+    <script>
+      const vscode = acquireVsCodeApi();
+      const audio = document.getElementById('fahhSound');
+
+      window.addEventListener('message', (event) => {
+        const message = event.data;
+        if (!message || message.command !== 'playSound') {
+          return;
+        }
+        const volume = typeof message.volume === 'number' ? message.volume : 1;
+        audio.volume = Math.min(1, Math.max(0, volume));
+        audio.currentTime = 0;
+        audio.play();
+      });
+    </script>
+  </body>
+</html>

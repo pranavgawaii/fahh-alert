@@ -1,0 +1,12 @@
+.vscode/**
+.vscode-test/**
+src/**
+**/*.ts
+**/*.map
+node_modules/**
+.gitignore
+.vscodeignore
+.DS_Store
+
+# Local artifacts
+*.vsix

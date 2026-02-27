@@ -1,0 +1,66 @@
+{
+  "name": "fahh-alert",
+  "displayName": "FahhAlert 🔊",
+  "description": "Plays the viral Fahh meme sound when new errors appear in your code. Zero dependencies. Works on Windows, macOS & Linux.",
+  "version": "1.0.0",
+  "publisher": "PLACEHOLDER_PUBLISHER",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "fahh",
+    "meme",
+    "error",
+    "sound",
+    "fun",
+    "alert",
+    "notification",
+    "brainrot"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "fahhAlert.toggle",
+        "title": "FahhAlert: Toggle Sound On/Off"
+      },
+      {
+        "command": "fahhAlert.setVolume",
+        "title": "FahhAlert: Set Volume"
+      }
+    ],
+    "configuration": {
+      "title": "FahhAlert",
+      "properties": {
+        "fahhAlert.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable or disable FahhAlert sound"
+        },
+        "fahhAlert.volume": {
+          "type": "number",
+          "default": 1.0,
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "description": "Volume of the Fahh sound (0.0 = silent, 1.0 = full)"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.0.0"
+  }
+}
