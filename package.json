@@ -1,66 +1,62 @@
 {
   "name": "fahh-alert",
-  "displayName": "FahhAlert 🔊",
-  "description": "Plays the viral Fahh meme sound when new errors appear in your code. Zero dependencies. Works on Windows, macOS & Linux.",
-  "version": "1.0.0",
-  "publisher": "PLACEHOLDER_PUBLISHER",
-  "license": "MIT",
+  "displayName": "Fahh Alert",
+  "description": "Plays a sound clip whenever a terminal command fails or returns a non-zero exit code. Created by Pranav Gawaii.",
+  "version": "1.0.8",
+  "publisher": "pranavdev",
+  "icon": "assets/fahh-alert-logo.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pranavdev/fahh-alert.git"
+  },
   "engines": {
-    "vscode": "^1.85.0"
+    "vscode": "^1.93.0"
   },
   "categories": [
     "Other"
-  ],
-  "keywords": [
-    "fahh",
-    "meme",
-    "error",
-    "sound",
-    "fun",
-    "alert",
-    "notification",
-    "brainrot"
   ],
   "activationEvents": [
     "onStartupFinished"
   ],
   "main": "./out/extension.js",
   "contributes": {
-    "commands": [
-      {
-        "command": "fahhAlert.toggle",
-        "title": "FahhAlert: Toggle Sound On/Off"
-      },
-      {
-        "command": "fahhAlert.setVolume",
-        "title": "FahhAlert: Set Volume"
-      }
-    ],
     "configuration": {
-      "title": "FahhAlert",
+      "title": "Fahh Alert",
       "properties": {
         "fahhAlert.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Enable or disable FahhAlert sound"
+          "description": "Enable or disable the error sound on terminal command failure."
+        },
+        "fahhAlert.soundFile": {
+          "type": "string",
+          "default": "error.mp3",
+          "description": "Filename of the sound clip inside the extension's 'sounds' folder."
         },
         "fahhAlert.volume": {
           "type": "number",
-          "default": 1.0,
-          "minimum": 0.0,
-          "maximum": 1.0,
-          "description": "Volume of the Fahh sound (0.0 = silent, 1.0 = full)"
+          "default": 1,
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Volume of the error sound (0.0 to 1.0). Note: volume control depends on the system audio player."
         }
       }
-    }
+    },
+    "commands": [
+      {
+        "command": "fahhAlert.testSound",
+        "title": "Fahh Alert: Test Sound"
+      }
+    ]
   },
   "scripts": {
+    "vscode:prepublish": "npm run compile",
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./"
   },
   "devDependencies": {
-    "@types/node": "^20.0.0",
-    "@types/vscode": "^1.85.0",
-    "typescript": "^5.0.0"
+    "@types/node": "^22.13.5",
+    "@types/vscode": "^1.93.0",
+    "typescript": "^5.7.3"
   }
 }

@@ -1,140 +1,83 @@
 import * as vscode from 'vscode';
-import * as fs from 'fs';
 import * as path from 'path';
+import * as fs from 'fs';
+import { exec } from 'child_process';
 
-let audioPanel: vscode.WebviewPanel | undefined;
-let lastErrorCount = 0;
-let debounceHandle: NodeJS.Timeout | undefined;
-let startupHandle: NodeJS.Timeout | undefined;
+let disposable: vscode.Disposable | undefined;
 
-function getCurrentErrorCount(): number {
-  let count = 0;
-  for (const doc of vscode.workspace.textDocuments) {
-    const diagnostics = vscode.languages.getDiagnostics(doc.uri);
-    for (const diagnostic of diagnostics) {
-      if (diagnostic.severity === vscode.DiagnosticSeverity.Error) {
-        count += 1;
-      }
-    }
-  }
-  return count;
-}
+export function activate(context: vscode.ExtensionContext) {
+    console.log('[Fahh Alert] Extension activated');
 
-function playFahh(panel: vscode.WebviewPanel): void {
-  const config = vscode.workspace.getConfiguration('fahhAlert');
-  const enabled = config.get<boolean>('enabled', true);
-  if (!enabled) {
-    console.log('[FahhAlert] Sound disabled in settings.');
-    return;
-  }
-  const volume = config.get<number>('volume', 1.0);
-  panel.webview.postMessage({ command: 'playSound', volume });
-}
+    // Listen for terminal command completions (requires Shell Integration)
+    disposable = vscode.window.onDidEndTerminalShellExecution((event) => {
+        const config = vscode.workspace.getConfiguration('fahhAlert');
+        const enabled = config.get<boolean>('enabled', true);
 
-export function activate(context: vscode.ExtensionContext): void {
-  const soundsRoot = vscode.Uri.joinPath(context.extensionUri, 'sounds');
-
-  audioPanel = vscode.window.createWebviewPanel(
-    'fahhAudio',
-    'FahhAlert Audio',
-    { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
-    {
-      enableScripts: true,
-      localResourceRoots: [soundsRoot],
-      retainContextWhenHidden: true,
-    }
-  );
-
-  context.subscriptions.push(audioPanel);
-
-  const panelDisposeDisposable = audioPanel.onDidDispose(() => {
-    audioPanel = undefined;
-  });
-  context.subscriptions.push(panelDisposeDisposable);
-
-  const htmlPath = path.join(context.extensionPath, 'media', 'audioPlayer.html');
-  const rawHtml = fs.readFileSync(htmlPath, 'utf8');
-  const soundFileUri = vscode.Uri.joinPath(soundsRoot, 'fahh.mp3');
-  const soundWebviewUri = audioPanel.webview.asWebviewUri(soundFileUri);
-  audioPanel.webview.html = rawHtml.replace('__SOUND_URI__', soundWebviewUri.toString());
-  console.log('[FahhAlert] Webview initialized with sound URI:', soundWebviewUri.toString());
-
-  const toggleCommand = vscode.commands.registerCommand('fahhAlert.toggle', async () => {
-    const config = vscode.workspace.getConfiguration('fahhAlert');
-    const enabled = config.get<boolean>('enabled', true);
-    const nextEnabled = !enabled;
-    await config.update('enabled', nextEnabled, vscode.ConfigurationTarget.Global);
-    vscode.window.showInformationMessage(nextEnabled ? 'FahhAlert 🔊 ON' : 'FahhAlert 🔇 OFF');
-  });
-  context.subscriptions.push(toggleCommand);
-
-  const setVolumeCommand = vscode.commands.registerCommand('fahhAlert.setVolume', async () => {
-    const input = await vscode.window.showInputBox({
-      prompt: 'Set FahhAlert volume (0.0 to 1.0)',
-      validateInput: (value) => {
-        const parsed = Number(value);
-        if (Number.isNaN(parsed) || parsed < 0 || parsed > 1) {
-          return 'Volume must be a number between 0 and 1.';
+        if (!enabled) {
+            return;
         }
-        return undefined;
-      },
+
+        // exitCode: 0 = success, non-zero = failure, undefined = unknown/forced close
+        const exitCode = event.exitCode;
+
+        if (exitCode !== undefined && exitCode !== 0) {
+            playErrorSound(context);
+        }
     });
 
-    if (input === undefined) {
-      return;
-    }
+    context.subscriptions.push(disposable);
 
-    const volume = Number(input);
-    const config = vscode.workspace.getConfiguration('fahhAlert');
-    await config.update('volume', volume, vscode.ConfigurationTarget.Global);
-    vscode.window.showInformationMessage(`FahhAlert volume set to ${volume}`);
-  });
-  context.subscriptions.push(setVolumeCommand);
-
-  const debounceDisposable = {
-    dispose: () => {
-      if (debounceHandle) {
-        clearTimeout(debounceHandle);
-      }
-    },
-  };
-  context.subscriptions.push(debounceDisposable);
-
-  startupHandle = setTimeout(() => {
-    lastErrorCount = getCurrentErrorCount();
-    console.log('[FahhAlert] Baseline error count set to', lastErrorCount);
-
-    const diagnosticsDisposable = vscode.languages.onDidChangeDiagnostics(() => {
-      if (debounceHandle) {
-        clearTimeout(debounceHandle);
-      }
-      debounceHandle = setTimeout(() => {
-        const totalErrors = getCurrentErrorCount();
-        console.log('[FahhAlert] Diagnostics changed. Total errors:', totalErrors, 'Last:', lastErrorCount);
-        if (totalErrors > lastErrorCount && audioPanel) {
-          console.log('[FahhAlert] New error detected. Playing sound.');
-          playFahh(audioPanel);
-        }
-        lastErrorCount = totalErrors;
-      }, 1500);
+    // Register a test command so users can preview the sound
+    const testCmd = vscode.commands.registerCommand('fahhAlert.testSound', () => {
+        playErrorSound(context);
     });
-
-    context.subscriptions.push(diagnosticsDisposable);
-  }, 3000);
-
-  const startupDisposable = {
-    dispose: () => {
-      if (startupHandle) {
-        clearTimeout(startupHandle);
-      }
-    },
-  };
-  context.subscriptions.push(startupDisposable);
+    context.subscriptions.push(testCmd);
 }
 
-export function deactivate(): void {
-  if (audioPanel) {
-    audioPanel.dispose();
-    audioPanel = undefined;
-  }
+function playErrorSound(context: vscode.ExtensionContext) {
+    const config = vscode.workspace.getConfiguration('fahhAlert');
+    const soundFile = config.get<string>('soundFile', 'error.mp3');
+    const soundPath = path.join(context.extensionPath, 'sounds', soundFile);
+
+    // Check if file exists
+    if (!fs.existsSync(soundPath)) {
+        vscode.window.showWarningMessage(
+            `Fahh Alert: Sound file "${soundFile}" not found in the sounds/ folder. ` +
+            `Please place your sound clip there.`
+        );
+        return;
+    }
+
+    // Use platform-native audio playback (no external dependencies needed)
+    const platform = process.platform;
+    let command: string;
+
+    if (platform === 'win32') {
+        // PowerShell: use .NET MediaPlayer for robust MP3/WAV playback
+        const escapedPath = soundPath.replace(/'/g, "''");
+        command = `powershell -NoProfile -ExecutionPolicy Bypass -Command "Add-Type -AssemblyName PresentationCore; $p = New-Object System.Windows.Media.MediaPlayer; $p.Open('${escapedPath}'); $p.Play(); Start-Sleep -Seconds 5"`;
+    } else if (platform === 'darwin') {
+        // macOS: afplay is built-in
+        command = `afplay "${soundPath}"`;
+    } else {
+        // Linux: try aplay for wav, mpg123/paplay as fallbacks
+        const ext = path.extname(soundPath).toLowerCase();
+        if (ext === '.wav') {
+            command = `aplay "${soundPath}"`;
+        } else {
+            command = `mpg123 "${soundPath}" 2>/dev/null || paplay "${soundPath}" 2>/dev/null || mplayer "${soundPath}" 2>/dev/null`;
+        }
+    }
+
+    exec(command, (err) => {
+        if (err) {
+            console.error(`[Fahh Alert] Failed to play sound: ${err.message}`);
+        }
+    });
+}
+
+export function deactivate() {
+    if (disposable) {
+        disposable.dispose();
+    }
 }
