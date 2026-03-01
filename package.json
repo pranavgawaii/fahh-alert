@@ -2,7 +2,7 @@
   "name": "fahh-alert",
   "displayName": "Fahh Alert",
   "description": "Plays a sound clip whenever a terminal command fails or returns a non-zero exit code. Created by Pranav Gawaii.",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "publisher": "pranavdev",
   "icon": "assets/fahh-alert-logo.png",
   "repository": {
@@ -30,8 +30,16 @@
         },
         "fahhAlert.soundFile": {
           "type": "string",
+          "enum": [
+            "error.mp3",
+            "jhinka_chika.mp3"
+          ],
+          "enumItemLabels": [
+            "Faah Sound",
+            "Jhinka Chika Sound"
+          ],
           "default": "error.mp3",
-          "description": "Filename of the sound clip inside the extension's 'sounds' folder."
+          "description": "Select the sound clip to play on terminal command failure."
         },
         "fahhAlert.volume": {
           "type": "number",
