@@ -30,7 +30,7 @@ Whether you're compiling code, running tests, or managing infrastructure, Fahh A
 - **Shell Integration** must be active. *(Note: VS Code enables this by default!)*
 - A system audio player:
   - **macOS:** Supported natively (`afplay` is built-in).
-  - **Windows:** Supported natively (uses PowerShell fallback).
+  - **Windows:** Supported natively (uses PowerShell fall-back).
   - **Linux:** Requires `mpg123`, `mplayer`, or `aplay` to be installed on your system.
 
 ### Quick Setup
