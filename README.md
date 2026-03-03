@@ -1,7 +1,7 @@
 <div align="center">
   <h1>🚨 Fahh Alert</h1>
   <p><strong>Never miss a failing terminal command again!</strong></p>
-  <p><em>Crafted with ❤️ by Pranav Gawaii</em></p>
+  <p><em>Crafted with ❤️ by Pranav Gawai</em></p>
 
   [![Visual Studio Code](https://img.shields.io/badge/VS%20Code-0078d7.svg?logo=visual-studio-code&logoColor=white)](https://code.visualstudio.com/)
   [![Extension Version](https://img.shields.io/badge/Version-1.0.9-success.svg)](#)
